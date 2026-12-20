@@ -2,13 +2,25 @@ FULL AI GENERATED PLATFORM at the moment!
 
 Use with extreme caution and at own risk
 
-Now in Polish only
+Dostępna w językach polskim i angielskim (przełącznik PL / EN w górnym pasku).
+
+**Polski** | [English](README.en.md)
 
 # LaravelQuest
 
 LaravelQuest to statyczna platforma do nauki **teorii Laravela 11/12**. Nie uruchamia kodu, nie ma sandboxa, edytora ani quizów. Zamiast tego tłumaczy mechanizmy frameworka, pokazuje przykłady z komentarzem i wyjaśnia, dlaczego dana decyzja ma znaczenie.
 
 Platforma działa lokalnie z pliku `index.html` — bez PHP, Composera, bazy danych i bez serwera aplikacyjnego.
+
+---
+
+## Języki (PL / EN)
+
+- Przełącznik **PL | EN** w górnym pasku zmienia całą treść bez przeładowania strony: interfejs, moduły, lekcje, ściągawkę, słownik, wyszukiwarkę i tytuł karty.
+- Wybrany język zapisuje się w `localStorage["laravelquest-lang"]`; można też wymusić go parametrem `?lang=en` lub `?lang=pl`.
+- Polskie i angielskie zestawy danych są ładowane równolegle. Aktywny zestaw podmienia `i18n.js`, a `app.js` przebudowuje widok i indeks wyszukiwarki po zdarzeniu `lq:langchange`.
+- Adresy hash (np. `#/lekcja/m01-l1`, `#/modul/m01`, `#/sciaga`, `#/slownik`) pozostają takie same w obu językach, podobnie jak postęp i checklisty (`laravelquest:v1`).
+- Wersja angielska obejmuje wszystkie plansze, bloki, przykłady kodu (z przetłumaczonymi komentarzami i komunikatami), ściągawkę i słownik.
 
 ---
 
@@ -94,6 +106,12 @@ laravelquest/
 │       ├── content-01.js … content-12.js
 │       ├── cheatsheet.js
 │       ├── glossary.js
+│       ├── en/
+│       │   ├── data.en.js
+│       │   ├── content-01.en.js … content-12.en.js
+│       │   ├── cheatsheet.en.js
+│       │   └── glossary.en.js
+│       ├── i18n.js
 │       ├── store.js
 │       └── app.js
 └── scripts/
@@ -102,6 +120,8 @@ laravelquest/
 
 - `data.js` — moduły, etapy, poziomy, helpery i wyszukiwanie lekcji.
 - `content-*.js` — treść lekcji; każdy plik odpowiada jednemu modułowi.
+- `en/*.js` — angielskie zestawy danych (te same ID, struktura bloków i liczby co PL).
+- `i18n.js` — wybór języka, podmiana zestawów danych, tłumaczenia interfejsu, `LQI18n.t(pl, en)`.
 - `store.js` — postęp, checklisty, motyw w `localStorage` pod kluczem `laravelquest:v1`.
 - `app.js` — routing hash, widoki, wyszukiwarka, podświetlanie kodu, interakcje.
 - `app.css` — system wizualny, responsywność, druk.
@@ -152,7 +172,8 @@ Skrypt sprawdza m.in.:
 - poprawność adnotacji kodu,
 - duplikaty komend w ściągawce,
 - odnośniki do nieistniejących lekcji i modułów,
-- miejsca pozostawione jako `TODO` / `FIXME`.
+- miejsca pozostawione jako `TODO` / `FIXME`,
+- zgodność wersji EN z PL: te same ID i kolejność modułów, etapów, lekcji, bloków, ściągawki i słownika, zachowana struktura tagów HTML i szkielet kodu, brak polskich znaków diakrytycznych w treści EN.
 
 Kod wyjścia `0` oznacza sukces, `1` — błędy do poprawy. Ostrzeżenia nie blokują walidacji.
 

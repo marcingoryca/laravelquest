@@ -4,6 +4,9 @@
 
     var LQ = window.LARAVELQUEST;
     var I = window.LQIcons;
+    var I18n = window.LQI18n || { t: function (pl) { return pl; }, lang: 'pl' };
+    function tr(pl, en) { return I18n.t(pl, en); }
+    function locale() { return I18n.lang === 'en' ? 'en' : 'pl'; }
     var Store = LQ.Store;
     var app = document.getElementById('app');
     var toastEl = document.getElementById('toast');
@@ -15,18 +18,19 @@
     var glossaryFilter = { category: 'all', query: '' };
 
     var CALL_TONES = {
-        why: { icon: 'bulb', label: 'Dlaczego to ważne' },
-        tip: { icon: 'sparkles', label: 'Wskazówka' },
-        warn: { icon: 'alert', label: 'Uwaga' },
-        danger: { icon: 'alert', label: 'Ryzyko' },
-        info: { icon: 'info', label: 'Kontekst' }
+        why: { icon: 'bulb', label: ['Dlaczego to ważne', 'Why it matters'] },
+        tip: { icon: 'sparkles', label: ['Wskazówka', 'Tip'] },
+        warn: { icon: 'alert', label: ['Uwaga', 'Note'] },
+        danger: { icon: 'alert', label: ['Ryzyko', 'Risk'] },
+        info: { icon: 'info', label: ['Kontekst', 'Context'] }
     };
 
     /* ---------- Pomocnicze ---------- */
     function esc(value) { return LQ.escape(value); }
     function icon(name, cls) { return I.icon(name, cls); }
 
-    function plural(n, one, few, many) {
+    function plural(n, one, few, many, enOne, enMany) {
+        if (I18n.lang === 'en') return n === 1 ? (enOne || one) : (enMany || few);
         if (n === 1) return one;
         var rest = n % 10;
         var tens = n % 100;
@@ -55,7 +59,7 @@
     function copyText(text) {
         if (navigator.clipboard && window.isSecureContext) {
             navigator.clipboard.writeText(text).then(function () {
-                toast('Skopiowano do schowka');
+                toast(tr('Skopiowano do schowka', 'Copied to clipboard'));
             }).catch(function () { fallbackCopy(text); });
             return;
         }
@@ -72,9 +76,9 @@
         area.select();
         try {
             document.execCommand('copy');
-            toast('Skopiowano do schowka');
+            toast(tr('Skopiowano do schowka', 'Copied to clipboard'));
         } catch (error) {
-            toast('Nie udało się skopiować');
+            toast(tr('Nie udało się skopiować', 'Could not copy'));
         }
         document.body.removeChild(area);
     }
@@ -166,53 +170,57 @@
         return '' +
             '<div class="shell" id="shell">' +
                 '<div class="scrim" data-scrim></div>' +
-                '<aside class="sidebar" aria-label="Nawigacja">' +
+                '<aside class="sidebar" aria-label="' + esc(tr('Nawigacja', 'Navigation')) + '">' +
                     '<a class="brand" href="#/">' + I.logo() +
                         '<span class="brand-text"><span class="brand-name">Laravel<em>Quest</em></span>' +
-                        '<span class="brand-tag">Teoria, która zostaje</span></span>' +
+                        '<span class="brand-tag">' + esc(tr('Teoria, która zostaje', 'Theory that sticks')) + '</span></span>' +
                     '</a>' +
                     '<div class="side-scroll">' +
-                        '<div class="nav-section">Nauka</div>' +
+                        '<div class="nav-section">' + esc(tr('Nauka', 'Learn')) + '</div>' +
                         '<nav class="nav" data-nav-main>' +
-                            navLink('#/', 'Pulpit', 'dashboard', 'dashboard') +
-                            navLink('#/sciezka', 'Ścieżka nauki', 'path', 'path') +
-                            navLink('#/sciaga', 'Ściągawka', 'terminal', 'cheatsheet') +
-                            navLink('#/slownik', 'Słownik pojęć', 'bookOpen', 'glossary') +
+                            navLink('#/', tr('Pulpit', 'Dashboard'), 'dashboard', 'dashboard') +
+                            navLink('#/sciezka', tr('Ścieżka nauki', 'Learning path'), 'path', 'path') +
+                            navLink('#/sciaga', tr('Ściągawka', 'Cheatsheet'), 'terminal', 'cheatsheet') +
+                            navLink('#/slownik', tr('Słownik pojęć', 'Glossary'), 'bookOpen', 'glossary') +
                         '</nav>' +
-                        '<div class="nav-section nav-section-row"><span>Moduły</span><span class="nav-count">12</span></div>' +
+                        '<div class="nav-section nav-section-row"><span>' + esc(tr('Moduły', 'Modules')) + '</span><span class="nav-count">' + LQ.modules.length + '</span></div>' +
                         '<nav class="nav nav-modules" data-nav-modules></nav>' +
                     '</div>' +
                     '<div class="sidebar-foot">' +
                         '<div class="side-progress">' +
-                            '<div class="side-progress-head"><span>Twój postęp</span><strong data-side-pct>0%</strong></div>' +
+                            '<div class="side-progress-head"><span>' + esc(tr('Twój postęp', 'Your progress')) + '</span><strong data-side-pct>0%</strong></div>' +
                             '<div class="progress"><span class="progress-fill" data-side-bar style="width:0%"></span></div>' +
-                            '<div class="side-progress-foot"><span data-side-count>0 / 0 lekcji</span><span data-side-time>0 min</span></div>' +
+                            '<div class="side-progress-foot"><span data-side-count>0 / 0 ' + esc(tr('lekcji', 'lessons')) + '</span><span data-side-time>0 min</span></div>' +
                         '</div>' +
                         '<div class="side-actions">' +
-                            '<button class="side-reset" type="button" data-reset>Resetuj postęp</button>' +
-                            '<button class="icon-btn" type="button" data-theme-toggle aria-label="Przełącz motyw">' + icon('moon') + '</button>' +
+                            '<button class="side-reset" type="button" data-reset>' + esc(tr('Resetuj postęp', 'Reset progress')) + '</button>' +
+                            '<button class="icon-btn" type="button" data-theme-toggle aria-label="' + esc(tr('Przełącz motyw', 'Toggle theme')) + '">' + icon('moon') + '</button>' +
                         '</div>' +
-                        '<div class="side-version">v1.0 · Laravel 11/12 · bez emulacji</div>' +
+                        '<div class="side-version">' + esc(tr('v1.0 · Laravel 11/12 · bez emulacji', 'v1.0 · Laravel 11/12 · no emulation')) + '</div>' +
                     '</div>' +
                 '</aside>' +
                 '<div class="workspace">' +
                     '<header class="topbar">' +
                         '<div class="topbar-left">' +
-                            '<button class="icon-btn menu-btn" type="button" data-menu aria-label="Otwórz menu">' + icon('menu') + '</button>' +
+                            '<button class="icon-btn menu-btn" type="button" data-menu aria-label="' + esc(tr('Otwórz menu', 'Open menu')) + '">' + icon('menu') + '</button>' +
                             '<div class="crumbs" data-crumbs></div>' +
                         '</div>' +
                         '<div class="topbar-right">' +
-                            '<button class="search-trigger" type="button" data-search aria-label="Szukaj w całej platformie… Ctrl K">' +
-                                icon('search') + '<span>Szukaj w całej platformie…</span> <span class="kbd">Ctrl K</span>' +
+                            '<button class="search-trigger" type="button" data-search aria-label="' + esc(tr('Szukaj w całej platformie… Ctrl K', 'Search the whole platform… Ctrl K')) + '">' +
+                                icon('search') + '<span>' + esc(tr('Szukaj w całej platformie…', 'Search the whole platform…')) + '</span> <span class="kbd">Ctrl K</span>' +
                             '</button>' +
-                            '<button class="icon-btn" type="button" data-theme-toggle aria-label="Przełącz motyw">' + icon('moon') + '</button>' +
+                            '<div class="lang-switch" role="group" aria-label="' + esc(tr('Język', 'Language')) + '">' +
+                                '<button class="lang-btn" type="button" data-lang-btn="pl" lang="pl">PL</button>' +
+                                '<button class="lang-btn" type="button" data-lang-btn="en" lang="en">EN</button>' +
+                            '</div>' +
+                            '<button class="icon-btn" type="button" data-theme-toggle aria-label="' + esc(tr('Przełącz motyw', 'Toggle theme')) + '">' + icon('moon') + '</button>' +
                         '</div>' +
                         '<div class="readbar" aria-hidden="true"><span data-readbar></span></div>' +
                     '</header>' +
                     '<main id="main" class="main" tabindex="-1"></main>' +
                     '<footer class="site-foot">' +
-                        '<span>LaravelQuest · materiał referencyjny dla Laravela 11/12</span>' +
-                        '<span>Bez sandboxa i quizów — praktyka we własnym projekcie.</span>' +
+                        '<span>' + esc(tr('LaravelQuest · materiał referencyjny dla Laravela 11/12', 'LaravelQuest · reference material for Laravel 11/12')) + '</span>' +
+                        '<span>' + esc(tr('Bez sandboxa i quizów — praktyka we własnym projekcie.', 'No sandbox or quizzes — practise in your own project.')) + '</span>' +
                     '</footer>' +
                 '</div>' +
             '</div>';
@@ -235,7 +243,7 @@
             return '<a class="nav-module" href="#/modul/' + module.id + '" data-module="' + module.id + '">' +
                 '<span class="nav-num">' + module.num + '</span>' +
                 '<span class="nav-module-title">' + esc(module.title) + '</span>' +
-                '<span class="nav-dots" title="' + done + ' z ' + lessons.length + '">' + dots + '</span>' +
+                '<span class="nav-dots" title="' + done + tr(' z ', ' of ') + lessons.length + '">' + dots + '</span>' +
             '</a>';
         }).join('');
     }
@@ -248,7 +256,7 @@
         var time = document.querySelector('[data-side-time]');
         if (pct) pct.textContent = stats.percent + '%';
         if (bar) bar.style.width = stats.percent + '%';
-        if (count) count.textContent = stats.done + ' / ' + stats.total + ' lekcji';
+        if (count) count.textContent = stats.done + ' / ' + stats.total + ' ' + tr('lekcji', 'lessons');
         if (time) time.textContent = Math.round(stats.minutesDone) + ' min';
         renderSidebarModules();
         updateActiveNav();
@@ -279,7 +287,7 @@
         var theme = document.documentElement.getAttribute('data-theme');
         document.querySelectorAll('[data-theme-toggle]').forEach(function (button) {
             button.innerHTML = icon(theme === 'light' ? 'moon' : 'sun');
-            button.setAttribute('aria-label', theme === 'light' ? 'Włącz ciemny motyw' : 'Włącz jasny motyw');
+            button.setAttribute('aria-label', theme === 'light' ? tr('Włącz ciemny motyw', 'Switch to dark theme') : tr('Włącz jasny motyw', 'Switch to light theme'));
         });
     }
 
@@ -302,7 +310,7 @@
         var notesHtml = '';
         if (notes.length) {
             notesHtml = '<div class="code-notes">' +
-                '<div class="code-notes-title">' + icon('list') + 'Co robi ten kod</div>' +
+                '<div class="code-notes-title">' + icon('list') + tr('Co robi ten kod', 'What this code does') + '</div>' +
                 '<dl>' + notes.map(function (note) {
                     return '<div class="code-note"><dt>' + esc(note.label) + '</dt><dd>' + note.text + '</dd></div>';
                 }).join('') + '</dl></div>';
@@ -310,9 +318,9 @@
         return '<div class="code-block">' +
             '<div class="code-bar">' +
                 '<span class="code-dots"><i></i><i></i><i></i></span>' +
-                '<span class="code-file">' + icon('file') + '<span>' + esc(block.file || 'przykład') + '</span></span>' +
+                '<span class="code-file">' + icon('file') + '<span>' + esc(block.file || tr('przykład', 'example')) + '</span></span>' +
                 '<span class="code-lang">' + esc(block.lang || 'php') + '</span>' +
-                '<button class="code-copy" type="button" data-copy-code aria-label="Kopiuj kod">' + icon('copy') + '<span>Kopiuj</span></button>' +
+                '<button class="code-copy" type="button" data-copy-code aria-label="' + esc(tr('Kopiuj kod', 'Copy code')) + '">' + icon('copy') + '<span>' + esc(tr('Kopiuj', 'Copy')) + '</span></button>' +
             '</div>' +
             '<pre class="code-pre"><code>' + highlight(block.code || '', block.lang) + '</code></pre>' +
             notesHtml +
@@ -327,7 +335,7 @@
             var out = typeof entry === 'string' ? '' : (entry.out || '');
             return '<div class="term-entry">' +
                 '<div class="term-cmd"><span class="term-prompt">$</span><code>' + esc(cmd) + '</code>' +
-                    '<button class="term-copy" type="button" data-copy-cmd aria-label="Kopiuj polecenie">' + icon('copy') + '</button>' +
+                    '<button class="term-copy" type="button" data-copy-cmd aria-label="' + esc(tr('Kopiuj polecenie', 'Copy command')) + '">' + icon('copy') + '</button>' +
                 '</div>' +
                 (out ? '<pre class="term-out">' + esc(out) + '</pre>' : '') +
             '</div>';
@@ -336,7 +344,7 @@
             '<div class="term-bar">' +
                 '<span class="term-dots"><i></i><i></i><i></i></span>' +
                 '<span class="term-title">Terminal</span>' +
-                '<button class="term-copy-all" type="button" data-copy-term aria-label="Kopiuj wszystkie polecenia">' + icon('copy') + '<span>Kopiuj</span></button>' +
+                '<button class="term-copy-all" type="button" data-copy-term aria-label="' + esc(tr('Kopiuj wszystkie polecenia', 'Copy all commands')) + '">' + icon('copy') + '<span>' + esc(tr('Kopiuj', 'Copy')) + '</span></button>' +
             '</div>' +
             '<div class="term-body">' + body + '</div>' +
             (block.note ? '<div class="term-foot">' + block.note + '</div>' : '') +
@@ -369,7 +377,7 @@
             inner = '<div class="callout callout-' + tone + '">' +
                 '<span class="callout-icon">' + icon(meta.icon) + '</span>' +
                 '<div class="callout-body">' +
-                    '<div class="callout-title">' + esc(block.title || meta.label) + '</div>' +
+                    '<div class="callout-title">' + esc(block.title || tr(meta.label[0], meta.label[1])) + '</div>' +
                     '<div class="callout-text">' + block.html + '</div>' +
                 '</div></div>';
         } else if (block.kind === 'steps') {
@@ -382,7 +390,7 @@
             var checks = Store.checksFor(lesson.id);
             var doneCount = (block.items || []).filter(function (item, i) { return checks[i]; }).length;
             inner = '<div class="checklist" data-checklist="' + lesson.id + '">' +
-                '<div class="checklist-head"><span class="checklist-title">' + icon('checkCircle') + esc(block.title || 'Checklista') + '</span>' +
+                '<div class="checklist-head"><span class="checklist-title">' + icon('checkCircle') + esc(block.title || tr('Checklista', 'Checklist')) + '</span>' +
                 '<span class="checklist-count" data-check-count>' + doneCount + ' / ' + (block.items || []).length + '</span></div>' +
                 '<div class="checklist-items">' +
                     (block.items || []).map(function (item, i) {
@@ -404,7 +412,7 @@
             '</div>';
         } else if (block.kind === 'recap') {
             inner = '<div class="recap">' +
-                '<div class="recap-head">' + icon('sparkles') + '<span>' + esc(block.title || 'Zapamiętaj') + '</span></div>' +
+                '<div class="recap-head">' + icon('sparkles') + '<span>' + esc(block.title || tr('Zapamiętaj', 'Remember')) + '</span></div>' +
                 '<ul class="recap-list">' + (block.items || []).map(function (item) {
                     return '<li>' + icon('check') + '<span>' + item + '</span></li>';
                 }).join('') + '</ul></div>';
@@ -429,13 +437,13 @@
                 esc(block.title) + '</a>';
         }).join('');
         var module = LQ.moduleOf(lesson);
-        return '<aside class="toc" aria-label="W tej lekcji">' +
-            '<div class="toc-label">' + icon('list') + 'W tej lekcji</div>' +
+        return '<aside class="toc" aria-label="' + esc(tr('W tej lekcji', 'In this lesson')) + '">' +
+            '<div class="toc-label">' + icon('list') + esc(tr('W tej lekcji', 'In this lesson')) + '</div>' +
             '<nav>' + links + '</nav>' +
             '<div class="toc-rule"></div>' +
-            '<div class="toc-meta"><span>' + icon('layers') + 'Moduł ' + module.num + '</span>' +
+            '<div class="toc-meta"><span>' + icon('layers') + esc(tr('Moduł ', 'Module ')) + module.num + '</span>' +
                 '<span>' + icon('clock') + lesson.minutes + ' min</span></div>' +
-            '<div class="lesson-progress-note">Postęp i checklisty zapisują się lokalnie w tej przeglądarce. Możesz wrócić do lekcji w każdej chwili.</div>' +
+            '<div class="lesson-progress-note">' + esc(tr('Postęp i checklisty zapisują się lokalnie w tej przeglądarce. Możesz wrócić do lekcji w każdej chwili.', 'Progress and checklists are saved locally in this browser. You can return to the lesson at any time.')) + '</div>' +
         '</aside>';
     }
 
@@ -445,7 +453,7 @@
         var next = Store.nextLesson();
         var last = Store.lastLesson();
         var cta = next || LQ.lessons[0] || null;
-        var ctaLabel = stats.done > 0 ? 'Kontynuuj naukę' : 'Zacznij od fundamentów';
+        var ctaLabel = stats.done > 0 ? tr('Kontynuuj naukę', 'Continue learning') : tr('Zacznij od fundamentów', 'Start with the fundamentals');
 
         var heroCode = highlight([
             '<?php',
@@ -454,9 +462,9 @@
             "    ->middleware('auth')",
             "    ->name('posts.index');",
             '',
-            '// 1. Router dopasowuje trasę',
-            '// 2. Middleware sprawdza sesję',
-            '// 3. Kontroler pobiera dane',
+            tr('// 1. Router dopasowuje trasę', '// 1. Router matches the route'),
+            tr('// 2. Middleware sprawdza sesję', '// 2. Middleware checks the session'),
+            tr('// 3. Kontroler pobiera dane', '// 3. Controller fetches the data'),
             "$posts = Post::with('author')->latest()->paginate(12);",
             '',
             "return view('posts.index', compact('posts'));"
@@ -469,7 +477,7 @@
             return '<a class="module-card" href="#/modul/' + module.id + '" style="' + moduleStyle(module) + '">' +
                 '<div class="module-card-top">' +
                     '<span class="module-icon">' + icon(module.icon) + '</span>' +
-                    '<span class="module-num">MODUŁ <strong>' + module.num + '</strong></span>' +
+                    '<span class="module-num">' + esc(tr('MODUŁ', 'MODULE')) + ' <strong>' + module.num + '</strong></span>' +
                 '</div>' +
                 '<h3>' + esc(module.title) + '</h3>' +
                 '<div class="module-tagline">' + esc(module.tagline) + '</div>' +
@@ -483,25 +491,25 @@
         return '<div class="view">' +
             '<section class="hero">' +
                 '<div class="hero-copy">' +
-                    '<span class="eyebrow">' + icon('sparkles') + 'Czysta teoria · przykłady · kontekst decyzji</span>' +
-                    '<h1>Zrozum Laravela.<br><span class="accent">Pisz świadomie.</span></h1>' +
-                    '<p class="hero-lead">Kompletny kurs teorii Laravela 11/12: <strong>jak działa framework, dlaczego podjął takie decyzje i co z tego wynika w praktyce</strong>. ' +
-                        'Bez symulatora i bez sztucznych zadań — czytasz mechanizm, a potem sprawdzasz go we własnym projekcie.</p>' +
+                    '<span class="eyebrow">' + icon('sparkles') + esc(tr('Czysta teoria · przykłady · kontekst decyzji', 'Pure theory · examples · decision context')) + '</span>' +
+                    '<h1>' + tr('Zrozum Laravela.<br><span class="accent">Pisz świadomie.</span>', 'Understand Laravel.<br><span class="accent">Write with intent.</span>') + '</h1>' +
+                    '<p class="hero-lead">' + tr('Kompletny kurs teorii Laravela 11/12: <strong>jak działa framework, dlaczego podjął takie decyzje i co z tego wynika w praktyce</strong>. ', 'A complete Laravel 11/12 theory course: <strong>how the framework works, why it made the decisions it did and what follows from them in practice</strong>. ') +
+                        esc(tr('Bez symulatora i bez sztucznych zadań — czytasz mechanizm, a potem sprawdzasz go we własnym projekcie.', 'No simulator and no artificial exercises — you read the mechanism, then verify it in your own project.')) + '</p>' +
                     '<div class="hero-actions">' +
-                        '<a class="btn btn-primary" href="#/lekcja/' + (cta ? cta.id : '') + '">' + icon('arrowRight') + ctaLabel + '</a>' +
-                        '<a class="btn btn-ghost" href="#/sciezka">' + icon('path') + 'Zobacz pełną ścieżkę</a>' +
+                        '<a class="btn btn-primary" href="#/lekcja/' + (cta ? cta.id : '') + '">' + icon('arrowRight') + esc(ctaLabel) + '</a>' +
+                        '<a class="btn btn-ghost" href="#/sciezka">' + icon('path') + esc(tr('Zobacz pełną ścieżkę', 'See the full path')) + '</a>' +
                     '</div>' +
                     '<div class="hero-meta">' +
-                        '<span>' + icon('bookOpen') + stats.total + ' lekcji</span>' +
-                        '<span>' + icon('layers') + LQ.modules.length + ' modułów</span>' +
-                        '<span>' + icon('clock') + '≈ ' + Math.round(stats.minutes / 60) + ' h materiału</span>' +
+                        '<span>' + icon('bookOpen') + stats.total + ' ' + esc(tr('lekcji', 'lessons')) + '</span>' +
+                        '<span>' + icon('layers') + LQ.modules.length + ' ' + esc(tr('modułów', 'modules')) + '</span>' +
+                        '<span>' + icon('clock') + '≈ ' + Math.round(stats.minutes / 60) + ' ' + esc(tr('h materiału', 'h of material')) + '</span>' +
                         '<span>' + icon('shield') + 'Laravel 11/12</span>' +
                     '</div>' +
                 '</div>' +
                 '<div class="hero-visual">' +
                     '<div class="hero-code">' +
                         '<div class="hero-code-bar"><span class="code-dots"><i></i><i></i><i></i></span>' +
-                            '<span>cykl-zycia-requestu.php</span><span class="hero-code-tag">LIVE</span></div>' +
+                            '<span>' + esc(tr('cykl-zycia-requestu.php', 'request-lifecycle.php')) + '</span><span class="hero-code-tag">LIVE</span></div>' +
                         '<pre><code>' + heroCode + '</code></pre>' +
                         '<div class="hero-flow"><span>GET /posts</span>' + icon('chevronRight') +
                             '<span>Route</span>' + icon('chevronRight') + '<span>Middleware</span>' + icon('chevronRight') +
@@ -513,45 +521,45 @@
             '</section>' +
 
             '<div class="stats">' +
-                statCard(icon('checkCircle'), stats.done + ' <small>/ ' + stats.total + '</small>', 'ukończone lekcje') +
-                statCard(icon('gauge'), stats.percent + '<small>%</small>', 'postęp ścieżki') +
-                statCard(icon('layers'), String(LQ.modules.length), 'modułów tematycznych') +
-                statCard(icon('clock'), Math.round(stats.minutesDone) + ' <small>min</small>', 'czasu nauki') +
+                statCard(icon('checkCircle'), stats.done + ' <small>/ ' + stats.total + '</small>', tr('ukończone lekcje', 'lessons completed')) +
+                statCard(icon('gauge'), stats.percent + '<small>%</small>', tr('postęp ścieżki', 'path progress')) +
+                statCard(icon('layers'), String(LQ.modules.length), tr('modułów tematycznych', 'topic modules')) +
+                statCard(icon('clock'), Math.round(stats.minutesDone) + ' <small>min</small>', tr('czasu nauki', 'study time')) +
             '</div>' +
 
             (stats.done > 0 && next ?
                 '<div class="continue-card">' +
                     '<span class="continue-icon">' + icon('play') + '</span>' +
                     '<div class="continue-text">' +
-                        '<div class="continue-kicker">Kontynuuj tam, gdzie skończyłeś</div>' +
+                        '<div class="continue-kicker">' + esc(tr('Kontynuuj tam, gdzie skończyłeś', 'Continue where you left off')) + '</div>' +
                         '<div class="continue-title">' + esc(next.title) + '</div>' +
                         '<div class="continue-sub">' + esc(LQ.moduleOf(next).title) + ' · <span class="mono">' + next.minutes + ' min</span></div>' +
                     '</div>' +
-                    '<a class="btn btn-soft btn-sm" href="#/lekcja/' + next.id + '">' + icon('arrowRight') + 'Wróć do lekcji</a>' +
+                    '<a class="btn btn-soft btn-sm" href="#/lekcja/' + next.id + '">' + icon('arrowRight') + esc(tr('Wróć do lekcji', 'Back to the lesson')) + '</a>' +
                 '</div>' : '') +
 
             (last && last.id !== (next ? next.id : '') ?
                 '<div class="continue-card continue-last">' +
                     '<span class="continue-icon muted">' + icon('clock') + '</span>' +
                     '<div class="continue-text">' +
-                        '<div class="continue-kicker">Ostatnio otwierane</div>' +
+                        '<div class="continue-kicker">' + esc(tr('Ostatnio otwierane', 'Recently opened')) + '</div>' +
                         '<div class="continue-title">' + esc(last.title) + '</div>' +
                         '<div class="continue-sub">' + esc(LQ.moduleOf(last).title) + '</div>' +
                     '</div>' +
-                    '<a class="btn btn-ghost btn-sm" href="#/lekcja/' + last.id + '">Otwórz</a>' +
+                    '<a class="btn btn-ghost btn-sm" href="#/lekcja/' + last.id + '">' + esc(tr('Otwórz', 'Open')) + '</a>' +
                 '</div>' : '') +
 
             '<section class="section">' +
                 '<div class="section-head">' +
-                    '<div><span class="eyebrow">Program</span><h2>Dwanaście modułów, jedna historia</h2>' +
-                    '<p>Od modelu mentalnego i routingu, przez dane i bezpieczeństwo, po API, frontend i produkcję. Każdy moduł kończy się konkretnym efektem.</p></div>' +
-                    '<a class="section-link" href="#/sciezka">Pełna ścieżka' + icon('arrowRight') + '</a>' +
+                    '<div><span class="eyebrow">' + esc(tr('Program', 'Curriculum')) + '</span><h2>' + esc(tr('Dwanaście modułów, jedna historia', 'Twelve modules, one story')) + '</h2>' +
+                    '<p>' + esc(tr('Od modelu mentalnego i routingu, przez dane i bezpieczeństwo, po API, frontend i produkcję. Każdy moduł kończy się konkretnym efektem.', 'From the mental model and routing, through data and security, to APIs, frontend and production. Every module ends with a concrete outcome.')) + '</p></div>' +
+                    '<a class="section-link" href="#/sciezka">' + esc(tr('Pełna ścieżka', 'Full path')) + icon('arrowRight') + '</a>' +
                 '</div>' +
                 '<div class="module-grid">' + moduleCards + '</div>' +
             '</section>' +
 
             '<section class="section">' +
-                '<div class="section-head"><div><span class="eyebrow">Zasady gry</span><h2>Jak uczyć się z LaravelQuest</h2></div></div>' +
+                '<div class="section-head"><div><span class="eyebrow">' + esc(tr('Zasady gry', 'Ground rules')) + '</span><h2>' + esc(tr('Jak uczyć się z LaravelQuest', 'How to learn with LaravelQuest')) + '</h2></div></div>' +
                 '<div class="feature-grid">' + LQ.guidelines.map(function (guide) {
                     return '<div class="feature"><span class="icon-wrap">' + icon(guide.icon) + '</span>' +
                         '<h3>' + esc(guide.title) + '</h3><p>' + esc(guide.text) + '</p></div>';
@@ -559,8 +567,7 @@
             '</section>' +
 
             '<div class="note-strip">' + icon('info') +
-                '<div><strong>Ta platforma niczego nie uruchamia.</strong> Nie ma sandboxa, edytora ani walidacji ćwiczeń. ' +
-                'Dostajesz teorię, opisany kod i kryteria decyzji. Praktykę wykonujesz w środowisku, w którym naprawdę pracujesz.</div>' +
+                '<div>' + tr('<strong>Ta platforma niczego nie uruchamia.</strong> Nie ma sandboxa, edytora ani walidacji ćwiczeń. Dostajesz teorię, opisany kod i kryteria decyzji. Praktykę wykonujesz w środowisku, w którym naprawdę pracujesz.', '<strong>This platform does not run anything.</strong> There is no sandbox, editor or exercise validation. You get theory, annotated code and decision criteria. You practise in the environment where you actually work.') + '</div>' +
             '</div>' +
         '</div>';
     }
@@ -574,26 +581,24 @@
     function pathView() {
         var stats = Store.stats();
         var blocks = LQ.stages.map(function (stage) {
-            var functions = [];
             var modulesHtml = stage.modules.map(function (moduleId) {
                 var module = LQ.findModule(moduleId);
                 if (!module) return '';
                 var lessons = LQ.lessonsIn(module.id);
                 var done = Store.moduleDone(module.id);
                 var pct = lessons.length ? Math.round((done / lessons.length) * 100) : 0;
-                functions.push(lessons.length);
                 return '<div class="path-block" style="' + moduleStyle(module) + '">' +
                     '<div class="path-head">' +
                         '<span class="module-icon">' + icon(module.icon) + '</span>' +
                         '<div class="path-head-main">' +
-                            '<div class="module-num">MODUŁ <strong>' + module.num + '</strong></div>' +
+                            '<div class="module-num">' + esc(tr('MODUŁ', 'MODULE')) + ' <strong>' + module.num + '</strong></div>' +
                             '<h3>' + esc(module.title) + '</h3>' +
                             '<p>' + esc(module.tagline) + '</p>' +
                         '</div>' +
                         '<div class="path-head-side">' +
                             '<span class="mono">' + done + '/' + lessons.length + ' · ' + pct + '%</span>' +
                             '<span class="progress"><span class="progress-fill" style="width:' + pct + '%"></span></span>' +
-                            '<a class="section-link" href="#/modul/' + module.id + '">Otwórz' + icon('arrowRight') + '</a>' +
+                            '<a class="section-link" href="#/modul/' + module.id + '">' + esc(tr('Otwórz', 'Open')) + icon('arrowRight') + '</a>' +
                         '</div>' +
                     '</div>' +
                     '<div class="lesson-list">' + lessons.map(function (lesson, index) {
@@ -606,7 +611,7 @@
                     '<span class="stage-num">' + stage.num + '</span>' +
                     '<div class="stage-copy"><h2>' + esc(stage.title) + '</h2><p>' + esc(stage.description) + '</p></div>' +
                     '<div class="stage-side"><span class="stage-icon">' + icon(stage.icon) + '</span>' +
-                        '<span class="mono">' + stage.modules.length + ' moduły</span></div>' +
+                        '<span class="mono">' + stage.modules.length + ' ' + esc(plural(stage.modules.length, 'moduł', 'moduły', 'modułów', 'module', 'modules')) + '</span></div>' +
                 '</header>' +
                 '<div class="stage-body">' + modulesHtml + '</div>' +
             '</section>';
@@ -614,10 +619,10 @@
 
         return '<div class="view">' +
             '<header class="page-head">' +
-                '<div><span class="eyebrow">' + icon('path') + 'Kompletny program</span>' +
-                    '<h1>Ścieżka od fundamentów<br>do produkcji</h1>' +
-                    '<p>Przechodź moduły po kolei albo wskakuj w temat, który aktualnie rozwiązujesz. Każda lekcja kończy się checklistą, podsumowaniem i odnośnikami do praktyki.</p></div>' +
-                '<div class="head-count"><strong>' + stats.done + '/' + stats.total + '</strong><span>ukończone</span></div>' +
+                '<div><span class="eyebrow">' + icon('path') + esc(tr('Kompletny program', 'Complete curriculum')) + '</span>' +
+                    '<h1>' + tr('Ścieżka od fundamentów<br>do produkcji', 'Path from fundamentals<br>to production') + '</h1>' +
+                    '<p>' + esc(tr('Przechodź moduły po kolei albo wskakuj w temat, który aktualnie rozwiązujesz. Każda lekcja kończy się checklistą, podsumowaniem i odnośnikami do praktyki.', 'Go through the modules in order or jump into the topic you are working on right now. Every lesson ends with a checklist, a recap and links to practice.')) + '</p></div>' +
+                '<div class="head-count"><strong>' + stats.done + '/' + stats.total + '</strong><span>' + esc(tr('ukończone', 'completed')) + '</span></div>' +
             '</header>' +
             blocks +
         '</div>';
@@ -635,23 +640,23 @@
             '<header class="module-hero">' +
                 '<div class="module-hero-top">' +
                     '<span class="module-icon">' + icon(module.icon) + '</span>' +
-                    '<div><div class="module-hero-kicker">Moduł <strong>' + module.num + '</strong> · ' + esc(module.tagline) + '</div>' +
+                    '<div><div class="module-hero-kicker">' + esc(tr('Moduł', 'Module')) + ' <strong>' + module.num + '</strong> · ' + esc(module.tagline) + '</div>' +
                     '<h1>' + esc(module.title) + '</h1></div>' +
                 '</div>' +
                 '<p class="lead">' + esc(module.description) + '</p>' +
                 '<div class="module-hero-meta">' +
                     levelBadge(module.level) +
-                    '<span>' + icon('bookOpen') + ' ' + lessons.length + ' ' + plural(lessons.length, 'lekcja', 'lekcje', 'lekcji') + '</span>' +
+                    '<span>' + icon('bookOpen') + ' ' + lessons.length + ' ' + esc(plural(lessons.length, 'lekcja', 'lekcje', 'lekcji', 'lesson', 'lessons')) + '</span>' +
                     '<span>' + icon('clock') + ' ' + minutes + ' min</span>' +
                     '<span class="progress"><span class="progress-fill" style="width:' + pct + '%"></span></span>' +
                     '<strong>' + done + ' / ' + lessons.length + '</strong>' +
                 '</div>' +
-                '<div class="outcome">' + icon('target') + '<div><strong>Efekt modułu:</strong> <span>' + esc(module.outcome) + '</span></div></div>' +
+                '<div class="outcome">' + icon('target') + '<div><strong>' + esc(tr('Efekt modułu:', 'Module outcome:')) + '</strong> <span>' + esc(module.outcome) + '</span></div></div>' +
             '</header>' +
             '<div class="section-head section-head-tight">' +
-                '<div><span class="eyebrow">Lekcje</span><h2>Plan modułu</h2></div>' +
+                '<div><span class="eyebrow">' + esc(tr('Lekcje', 'Lessons')) + '</span><h2>' + esc(tr('Plan modułu', 'Module plan')) + '</h2></div>' +
                 (first ? '<a class="btn btn-primary btn-sm" href="#/lekcja/' + first.id + '">' + icon('arrowRight') +
-                    (done ? 'Kontynuuj moduł' : 'Zacznij moduł') + '</a>' : '') +
+                    esc(done ? tr('Kontynuuj moduł', 'Continue module') : tr('Zacznij moduł', 'Start module')) + '</a>' : '') +
             '</div>' +
             '<div class="lesson-list lesson-list-page">' + lessons.map(function (lesson, index) {
                 return lessonRow(lesson, index);
@@ -689,37 +694,37 @@
 
         return '<div class="view view-lesson" style="' + moduleStyle(module) + '">' +
             '<header class="lesson-head">' +
-                '<div class="lesson-kicker"><a href="#/modul/' + module.id + '">Moduł ' + module.num + ' · ' + esc(module.title) + '</a>' +
-                    '<span>·</span><span>Lekcja ' + (moduleIndex + 1) + '/' + lessons.length + '</span></div>' +
+                '<div class="lesson-kicker"><a href="#/modul/' + module.id + '">' + esc(tr('Moduł ', 'Module ')) + module.num + ' · ' + esc(module.title) + '</a>' +
+                    '<span>·</span><span>' + esc(tr('Lekcja ', 'Lesson ')) + (moduleIndex + 1) + '/' + lessons.length + '</span></div>' +
                 '<h1>' + esc(lesson.title) + '</h1>' +
                 '<p class="lesson-lead">' + (lesson.lead || esc(lesson.summary)) + '</p>' +
                 '<div class="lesson-meta">' +
                     levelBadge(lesson.level) +
-                    '<span>' + icon('clock') + ' ' + lesson.minutes + ' min czytania</span>' +
-                    '<span data-done-badge' + (done ? '' : ' hidden') + '>' + icon('checkCircle') + ' ukończona</span>' +
-                    '<span>' + icon('bookOpen') + ' teoria + przykłady</span>' +
+                    '<span>' + icon('clock') + ' ' + lesson.minutes + ' min ' + esc(tr('czytania', 'read')) + '</span>' +
+                    '<span data-done-badge' + (done ? '' : ' hidden') + '>' + icon('checkCircle') + ' ' + esc(tr('ukończona', 'completed')) + '</span>' +
+                    '<span>' + icon('bookOpen') + ' ' + esc(tr('teoria + przykłady', 'theory + examples')) + '</span>' +
                 '</div>' +
             '</header>' +
 
             (lesson.objectives && lesson.objectives.length ?
-                '<div class="objectives"><h2>' + icon('target') + 'Po tej lekcji</h2><ul>' +
+                '<div class="objectives"><h2>' + icon('target') + esc(tr('Po tej lekcji', 'After this lesson')) + '</h2><ul>' +
                     lesson.objectives.map(function (item) { return '<li>' + item + '</li>'; }).join('') + '</ul></div>' : '') +
 
             '<div class="lesson-layout">' +
                 '<article class="lesson-body">' + blocks +
                     '<div class="lesson-finish">' +
                         '<div class="lesson-finish-top">' +
-                            '<div><h2>' + (done ? 'Lekcja ukończona' : 'Masz to za sobą?') + '</h2>' +
-                                '<p>' + (done ? 'Możesz wrócić do niej w każdej chwili. Postęp jest zapisany lokalnie.' : 'Oznacz lekcję jako ukończoną, aby śledzić postęp ścieżki.') + '</p></div>' +
+                            '<div><h2>' + esc(done ? tr('Lekcja ukończona', 'Lesson completed') : tr('Masz to za sobą?', 'Got it covered?')) + '</h2>' +
+                                '<p>' + esc(done ? tr('Możesz wrócić do niej w każdej chwili. Postęp jest zapisany lokalnie.', 'You can come back to it at any time. Progress is saved locally.') : tr('Oznacz lekcję jako ukończoną, aby śledzić postęp ścieżki.', 'Mark the lesson as completed to track your path progress.')) + '</p></div>' +
                             '<button class="btn ' + (done ? 'btn-soft is-done' : 'btn-ghost') + '" type="button" data-complete="' + lesson.id + '">' +
-                                icon('check') + '<span>' + (done ? 'Ukończona' : 'Oznacz jako ukończoną') + '</span></button>' +
+                                icon('check') + '<span>' + esc(done ? tr('Ukończona', 'Completed') : tr('Oznacz jako ukończoną', 'Mark as completed')) + '</span></button>' +
                         '</div>' +
                     '</div>' +
-                    '<nav class="lesson-pager" aria-label="Poprzednia i następna lekcja">' +
+                    '<nav class="lesson-pager" aria-label="' + esc(tr('Poprzednia i następna lekcja', 'Previous and next lesson')) + '">' +
                         (prev ? '<a class="pager-card prev" href="#/lekcja/' + prev.id + '">' + icon('arrowLeft') +
-                            '<span><span class="pager-label">Poprzednia</span><span class="pager-title">' + esc(prev.title) + '</span></span></a>' : '<span></span>') +
+                            '<span><span class="pager-label">' + esc(tr('Poprzednia', 'Previous')) + '</span><span class="pager-title">' + esc(prev.title) + '</span></span></a>' : '<span></span>') +
                         (next ? '<a class="pager-card next" href="#/lekcja/' + next.id + '">' +
-                            '<span><span class="pager-label">Następna</span><span class="pager-title">' + esc(next.title) + '</span></span>' + icon('arrowRight') + '</a>' : '<span></span>') +
+                            '<span><span class="pager-label">' + esc(tr('Następna', 'Next')) + '</span><span class="pager-title">' + esc(next.title) + '</span></span>' + icon('arrowRight') + '</a>' : '<span></span>') +
                     '</nav>' +
                 '</article>' +
                 renderToc(lesson) +
@@ -755,7 +760,7 @@
         }).join('');
         if (!visible) {
             return '<div class="empty-state">' + icon('search') +
-                '<h3>Brak wyników</h3><p>Spróbuj innej frazy albo wybierz kategorię „Wszystko”.</p></div>';
+                '<h3>' + esc(tr('Brak wyników', 'No results')) + '</h3><p>' + esc(tr('Spróbuj innej frazy albo wybierz kategorię „Wszystko”.', 'Try another phrase or choose the “All” category.')) + '</p></div>';
         }
         return html;
     }
@@ -763,25 +768,26 @@
     function commandCard(item) {
         return '<div class="cmd-card">' +
             '<div class="cmd-card-top"><code>' + esc(item.cmd) + '</code>' +
-                '<button class="cmd-copy" type="button" data-copy-cmd aria-label="Kopiuj polecenie">' + icon('copy') + '</button></div>' +
+                '<button class="cmd-copy" type="button" data-copy-cmd aria-label="' + esc(tr('Kopiuj polecenie', 'Copy command')) + '">' + icon('copy') + '</button></div>' +
             '<p>' + item.desc + '</p>' +
         '</div>';
     }
 
     function cheatsheetView() {
+        var total = countCheatItems();
         return '<div class="view">' +
             '<header class="page-head">' +
-                '<div><span class="eyebrow">' + icon('terminal') + 'Szybka referencja</span>' +
-                    '<h1>Ściągawka Laravela</h1>' +
-                    '<p>Komendy Artisana i snippets, które rozwiązują konkretny problem. Kliknij ikonę, aby skopiować. Każdy wpis ma jedno zdanie wyjaśnienia — bez ściany kodu.</p></div>' +
-                '<div class="head-count"><strong data-cheat-total>' + countCheatItems() + '</strong><span>wpisów</span></div>' +
+                '<div><span class="eyebrow">' + icon('terminal') + esc(tr('Szybka referencja', 'Quick reference')) + '</span>' +
+                    '<h1>' + esc(tr('Ściągawka Laravela', 'Laravel cheatsheet')) + '</h1>' +
+                    '<p>' + esc(tr('Komendy Artisana i snippets, które rozwiązują konkretny problem. Kliknij ikonę, aby skopiować. Każdy wpis ma jedno zdanie wyjaśnienia — bez ściany kodu.', 'Artisan commands and snippets that solve a specific problem. Click the icon to copy. Every entry has a one-sentence explanation — no wall of code.')) + '</p></div>' +
+                '<div class="head-count"><strong data-cheat-total>' + total + '</strong><span>' + esc(plural(total, 'wpis', 'wpisy', 'wpisów', 'entry', 'entries')) + '</span></div>' +
             '</header>' +
             '<div class="cheat-controls">' +
                 '<label class="cheat-search">' + icon('search') +
-                    '<input type="search" id="cheat-query" placeholder="Filtruj: migrate, sanctum, N+1, queue…" autocomplete="off" aria-label="Filtruj ściągawkę">' +
+                    '<input type="search" id="cheat-query" placeholder="' + esc(tr('Filtruj: migrate, sanctum, N+1, queue…', 'Filter: migrate, sanctum, N+1, queue…')) + '" autocomplete="off" aria-label="' + esc(tr('Filtruj ściągawkę', 'Filter cheatsheet')) + '">' +
                 '</label>' +
-                '<div class="chips" role="group" aria-label="Filtr kategorii">' +
-                    cheatChip('all', 'Wszystko') + (LQ.cheatsheet || []).map(function (group) {
+                '<div class="chips" role="group" aria-label="' + esc(tr('Filtr kategorii', 'Category filter')) + '">' +
+                    cheatChip('all', tr('Wszystko', 'All')) + (LQ.cheatsheet || []).map(function (group) {
                         return cheatChip(group.id, group.title);
                     }).join('') +
                 '</div>' +
@@ -824,7 +830,10 @@
         if (!el) return;
         var total = countCheatItems();
         var visible = document.querySelectorAll('#cheat-groups .cmd-card').length;
-        el.textContent = visible === total ? 'Wszystkie ' + total + ' wpisów' : visible + ' z ' + total + ' wpisów';
+        var unit = plural(total, 'wpis', 'wpisy', 'wpisów', 'entry', 'entries');
+        el.textContent = visible === total
+            ? tr('Wszystkie ', 'All ') + total + ' ' + unit
+            : visible + tr(' z ', ' of ') + total + ' ' + unit;
     }
 
     /* ---------- Słownik ---------- */
@@ -834,7 +843,7 @@
 
     function glossaryCategoryLabel(id) {
         var found = (LQ.glossaryCategories || []).find(function (item) { return item.id === id; });
-        return found ? found.label : 'Pojęcie';
+        return found ? found.label : tr('Pojęcie', 'Concept');
     }
 
     function glossaryGroupsHtml() {
@@ -843,11 +852,11 @@
             if (glossaryFilter.category !== 'all' && item.category !== glossaryFilter.category) return false;
             if (!query) return true;
             return fold(item.term + ' ' + item.short + ' ' + item.body + ' ' + glossaryCategoryLabel(item.category)).indexOf(query) !== -1;
-        }).sort(function (a, b) { return a.term.localeCompare(b.term, 'pl'); });
+        }).sort(function (a, b) { return a.term.localeCompare(b.term, locale()); });
 
         if (!terms.length) {
             return '<div class="empty-state">' + icon('search') +
-                '<h3>Brak pojęć</h3><p>Zmień frazę lub kategorię. Wyszukiwarka ignoruje polskie znaki diakrytyczne.</p></div>';
+                '<h3>' + esc(tr('Brak pojęć', 'No concepts')) + '</h3><p>' + esc(tr('Zmień frazę lub kategorię. Wyszukiwarka ignoruje polskie znaki diakrytyczne.', 'Change the phrase or category. Search ignores diacritics.')) + '</p></div>';
         }
 
         var groups = {};
@@ -857,7 +866,7 @@
             groups[letter].push(item);
         });
 
-        return Object.keys(groups).sort(function (a, b) { return a.localeCompare(b, 'pl'); }).map(function (letter) {
+        return Object.keys(groups).sort(function (a, b) { return a.localeCompare(b, locale()); }).map(function (letter) {
             return '<section class="gloss-group"><h2 class="gloss-letter">' + esc(letter) + '</h2>' +
                 '<div class="gloss-grid">' + groups[letter].map(glossaryCard).join('') + '</div></section>';
         }).join('');
@@ -876,7 +885,7 @@
                 '<span class="gloss-short">' + esc(item.short) + '</span>' +
                 '<span class="gloss-chev">' + icon('chevronDown') + '</span></summary>' +
             '<div class="gloss-body">' + item.body +
-                (see ? '<div class="gloss-see"><span>Powiązane lekcje</span>' + see + '</div>' : '') +
+                (see ? '<div class="gloss-see"><span>' + esc(tr('Powiązane lekcje', 'Related lessons')) + '</span>' + see + '</div>' : '') +
             '</div>' +
         '</details>';
     }
@@ -885,16 +894,16 @@
         var count = (LQ.glossary || []).length;
         return '<div class="view">' +
             '<header class="page-head">' +
-                '<div><span class="eyebrow">' + icon('bookOpen') + 'Pojęcia bez mgły</span>' +
-                    '<h1>Słownik Laravela</h1>' +
-                    '<p>Krótkie definicje, które odsyłają do pełnych lekcji. Kiedy w dokumentacji spotkasz „service container” albo „eager loading”, wróć tutaj po kontekst.</p></div>' +
-                '<div class="head-count"><strong data-gloss-total>' + count + '</strong><span>pojęć</span></div>' +
+                '<div><span class="eyebrow">' + icon('bookOpen') + esc(tr('Pojęcia bez mgły', 'Concepts without the fog')) + '</span>' +
+                    '<h1>' + esc(tr('Słownik Laravela', 'Laravel glossary')) + '</h1>' +
+                    '<p>' + esc(tr('Krótkie definicje, które odsyłają do pełnych lekcji. Kiedy w dokumentacji spotkasz „service container” albo „eager loading”, wróć tutaj po kontekst.', 'Short definitions that point to full lessons. When you meet “service container” or “eager loading” in the docs, come back here for context.')) + '</p></div>' +
+                '<div class="head-count"><strong data-gloss-total>' + count + '</strong><span>' + esc(plural(count, 'pojęcie', 'pojęcia', 'pojęć', 'concept', 'concepts')) + '</span></div>' +
             '</header>' +
             '<div class="cheat-controls">' +
                 '<label class="cheat-search">' + icon('search') +
-                    '<input type="search" id="gloss-query" placeholder="Szukaj pojęcia: policy, N+1, sanctum, Vite…" autocomplete="off" aria-label="Filtruj słownik">' +
+                    '<input type="search" id="gloss-query" placeholder="' + esc(tr('Szukaj pojęcia: policy, N+1, sanctum, Vite…', 'Search concepts: policy, N+1, sanctum, Vite…')) + '" autocomplete="off" aria-label="' + esc(tr('Filtruj słownik', 'Filter glossary')) + '">' +
                 '</label>' +
-                '<div class="chips" role="group" aria-label="Filtr kategorii">' +
+                '<div class="chips" role="group" aria-label="' + esc(tr('Filtr kategorii', 'Category filter')) + '">' +
                     (LQ.glossaryCategories || []).map(function (category) {
                         return glossaryChip(category.id, category.label);
                     }).join('') +
@@ -938,7 +947,10 @@
         if (!el) return;
         var total = (LQ.glossary || []).length;
         var visible = document.querySelectorAll('#gloss-groups .gloss-card').length;
-        el.textContent = visible === total ? 'Wszystkie ' + total + ' pojęć' : visible + ' z ' + total + ' pojęć';
+        var unit = plural(total, 'pojęcie', 'pojęcia', 'pojęć', 'concept', 'concepts');
+        el.textContent = visible === total
+            ? tr('Wszystkie ', 'All ') + total + ' ' + unit
+            : visible + tr(' z ', ' of ') + total + ' ' + unit;
     }
 
     /* ---------- Wyszukiwarka ---------- */
@@ -962,9 +974,9 @@
                 kind: 'lesson',
                 id: lesson.id,
                 title: lesson.title,
-                sub: 'Moduł ' + module.num + ' · ' + module.title + ' · ' + lesson.summary,
+                sub: tr('Moduł ', 'Module ') + module.num + ' · ' + module.title + ' · ' + lesson.summary,
                 icon: module.icon,
-                badge: 'Lekcja',
+                badge: tr('Lekcja', 'Lesson'),
                 foldedTitle: fold(lesson.title),
                 folded: fold(text)
             };
@@ -976,7 +988,7 @@
                 title: item.term,
                 sub: glossaryCategoryLabel(item.category) + ' · ' + item.short,
                 icon: 'bookOpen',
-                badge: 'Pojęcie',
+                badge: tr('Pojęcie', 'Concept'),
                 term: item.term,
                 foldedTitle: fold(item.term),
                 folded: fold(item.term + ' ' + item.short + ' ' + LQ.stripHtml(item.body))
@@ -990,7 +1002,7 @@
                     title: item.cmd,
                     sub: group.title + ' · ' + LQ.stripHtml(item.desc),
                     icon: group.icon || 'terminal',
-                    badge: 'Komenda',
+                    badge: tr('Komenda', 'Command'),
                     group: group.id,
                     cmd: item.cmd,
                     foldedTitle: fold(item.cmd),
@@ -1012,19 +1024,19 @@
                 var module = LQ.moduleOf(next);
                 results.push({
                     kind: 'lesson', id: next.id, title: next.title,
-                    sub: 'Kontynuuj · Moduł ' + module.num + ' · ' + next.summary,
-                    icon: module.icon, badge: 'Kontynuuj', suggestion: true
+                    sub: tr('Kontynuuj · Moduł ', 'Continue · Module ') + module.num + ' · ' + next.summary,
+                    icon: module.icon, badge: tr('Kontynuuj', 'Continue'), suggestion: true
                 });
             }
             ['Route model binding', 'N+1', 'Sanctum'].forEach(function (term) {
-                var found = (LQ.glossary || []).find(function (item) { return item.term === term; });
+                var found = (LQ.glossary || []).find(function (item) { return item.term === term || item.key === term; });
                 if (found) results.push({
                     kind: 'glossary', term: found.term, title: found.term,
-                    sub: 'Słownik · ' + found.short, icon: 'bookOpen', badge: 'Pojęcie', suggestion: true
+                    sub: tr('Słownik · ', 'Glossary · ') + found.short, icon: 'bookOpen', badge: tr('Pojęcie', 'Concept'), suggestion: true
                 });
             });
-            results.push({ kind: 'shortcut', title: 'Ściągawka Laravela', sub: 'Komendy Artisana, routing, Eloquent, deploy…', icon: 'terminal', badge: 'Skrót', href: '#/sciaga' });
-            results.push({ kind: 'shortcut', title: 'Słownik pojęć', sub: 'Ponad 50 definicji z odnośnikami do lekcji.', icon: 'bookOpen', badge: 'Skrót', href: '#/slownik' });
+            results.push({ kind: 'shortcut', title: tr('Ściągawka Laravela', 'Laravel cheatsheet'), sub: tr('Komendy Artisana, routing, Eloquent, deploy…', 'Artisan commands, routing, Eloquent, deploy…'), icon: 'terminal', badge: tr('Skrót', 'Shortcut'), href: '#/sciaga' });
+            results.push({ kind: 'shortcut', title: tr('Słownik pojęć', 'Glossary'), sub: tr('Ponad 50 definicji z odnośnikami do lekcji.', 'Over 50 definitions with links to lessons.'), icon: 'bookOpen', badge: tr('Skrót', 'Shortcut'), href: '#/slownik' });
             return results.slice(0, 8);
         }
 
@@ -1046,7 +1058,7 @@
         });
         hits.sort(function (a, b) {
             if (b.score !== a.score) return b.score - a.score;
-            return a.item.title.localeCompare(b.item.title, 'pl');
+            return a.item.title.localeCompare(b.item.title, locale());
         });
         return hits.slice(0, 14).map(function (hit) { return hit.item; });
     }
@@ -1094,7 +1106,7 @@
         searchState.selected = Math.min(searchState.selected, Math.max(0, results.length - 1));
         if (!results.length) {
             box.innerHTML = '<div class="search-empty">' + icon('search') +
-                '<p>Nic nie znaleziono.</p><span>Spróbuj: middleware, route model binding, N+1, Sanctum, migracje, Vite.</span></div>';
+                '<p>' + esc(tr('Nic nie znaleziono.', 'Nothing found.')) + '</p><span>' + esc(tr('Spróbuj: middleware, route model binding, N+1, Sanctum, migracje, Vite.', 'Try: middleware, route model binding, N+1, Sanctum, migrations, Vite.')) + '</span></div>';
             return;
         }
         box.innerHTML = results.map(function (item, index) {
@@ -1132,16 +1144,16 @@
         overlay.id = 'search-overlay';
         overlay.setAttribute('role', 'dialog');
         overlay.setAttribute('aria-modal', 'true');
-        overlay.setAttribute('aria-label', 'Wyszukiwarka platformy');
+        overlay.setAttribute('aria-label', tr('Wyszukiwarka platformy', 'Platform search'));
         overlay.innerHTML = '<div class="search-panel">' +
             '<div class="search-field">' + icon('search') +
-                '<input id="search-input" type="search" placeholder="Szukaj lekcji, pojęć i komend…" autocomplete="off" aria-label="Szukaj">' +
-                '<button class="icon-btn search-close" type="button" data-close-search aria-label="Zamknij">' + icon('close') + '</button>' +
+                '<input id="search-input" type="search" placeholder="' + esc(tr('Szukaj lekcji, pojęć i komend…', 'Search lessons, concepts and commands…')) + '" autocomplete="off" aria-label="' + esc(tr('Szukaj', 'Search')) + '">' +
+                '<button class="icon-btn search-close" type="button" data-close-search aria-label="' + esc(tr('Zamknij', 'Close')) + '">' + icon('close') + '</button>' +
             '</div>' +
-            '<div class="search-results" id="search-results" role="listbox" aria-label="Wyniki wyszukiwania"></div>' +
-            '<div class="search-foot"><span><span class="kbd">↑</span><span class="kbd">↓</span> wybór</span>' +
-                '<span><span class="kbd">Enter</span> otwórz</span><span><span class="kbd">Esc</span> zamknij</span>' +
-                '<span class="search-foot-hint">Szuka też bez polskich znaków</span></div>' +
+            '<div class="search-results" id="search-results" role="listbox" aria-label="' + esc(tr('Wyniki wyszukiwania', 'Search results')) + '"></div>' +
+            '<div class="search-foot"><span><span class="kbd">↑</span><span class="kbd">↓</span> ' + esc(tr('wybór', 'select')) + '</span>' +
+                '<span><span class="kbd">Enter</span> ' + esc(tr('otwórz', 'open')) + '</span><span><span class="kbd">Esc</span> ' + esc(tr('zamknij', 'close')) + '</span>' +
+                '<span class="search-foot-hint">' + esc(tr('Szuka też bez polskich znaków', 'Also searches without Polish diacritics')) + '</span></div>' +
         '</div>';
         document.body.appendChild(overlay);
 
@@ -1223,48 +1235,48 @@
 
         if (current.name === 'dashboard') {
             main.innerHTML = dashboardView();
-            setCrumbs([{ label: 'Pulpit' }]);
-            document.title = 'LaravelQuest — teoria Laravela bez skrótów';
+            setCrumbs([{ label: tr('Pulpit', 'Dashboard') }]);
+            document.title = tr('LaravelQuest — teoria Laravela bez skrótów', 'LaravelQuest — Laravel theory without shortcuts');
         } else if (current.name === 'path') {
             main.innerHTML = pathView();
-            setCrumbs([{ label: 'Pulpit', href: '#/' }, { label: 'Ścieżka nauki' }]);
-            document.title = 'Ścieżka nauki — LaravelQuest';
+            setCrumbs([{ label: tr('Pulpit', 'Dashboard'), href: '#/' }, { label: tr('Ścieżka nauki', 'Learning path') }]);
+            document.title = tr('Ścieżka nauki — LaravelQuest', 'Learning path — LaravelQuest');
         } else if (current.name === 'module') {
             var module = LQ.findModule(current.id);
             if (module) {
                 main.innerHTML = moduleView(module);
-                setCrumbs([{ label: 'Pulpit', href: '#/' }, { label: 'Ścieżka', href: '#/sciezka' }, { label: module.title }]);
+                setCrumbs([{ label: tr('Pulpit', 'Dashboard'), href: '#/' }, { label: tr('Ścieżka', 'Path'), href: '#/sciezka' }, { label: module.title }]);
                 document.title = module.title + ' — LaravelQuest';
             } else {
                 main.innerHTML = notFoundView();
-                setCrumbs([{ label: 'Nie znaleziono' }]);
+                setCrumbs([{ label: tr('Nie znaleziono', 'Not found') }]);
             }
         } else if (current.name === 'lesson') {
             var lesson = LQ.findLesson(current.id);
             if (lesson) {
                 var moduleOfLesson = LQ.moduleOf(lesson);
                 main.innerHTML = lessonView(lesson);
-                setCrumbs([{ label: 'Pulpit', href: '#/' }, { label: moduleOfLesson.title, href: '#/modul/' + moduleOfLesson.id }, { label: lesson.title }]);
+                setCrumbs([{ label: tr('Pulpit', 'Dashboard'), href: '#/' }, { label: moduleOfLesson.title, href: '#/modul/' + moduleOfLesson.id }, { label: lesson.title }]);
                 document.title = lesson.title + ' — LaravelQuest';
                 initToc(lesson);
             } else {
                 main.innerHTML = notFoundView();
-                setCrumbs([{ label: 'Nie znaleziono' }]);
+                setCrumbs([{ label: tr('Nie znaleziono', 'Not found') }]);
             }
         } else if (current.name === 'cheatsheet') {
             main.innerHTML = cheatsheetView();
-            setCrumbs([{ label: 'Pulpit', href: '#/' }, { label: 'Ściągawka' }]);
-            document.title = 'Ściągawka — LaravelQuest';
+            setCrumbs([{ label: tr('Pulpit', 'Dashboard'), href: '#/' }, { label: tr('Ściągawka', 'Cheatsheet') }]);
+            document.title = tr('Ściągawka — LaravelQuest', 'Cheatsheet — LaravelQuest');
             bindCheatsheet();
         } else if (current.name === 'glossary') {
             main.innerHTML = glossaryView();
-            setCrumbs([{ label: 'Pulpit', href: '#/' }, { label: 'Słownik pojęć' }]);
-            document.title = 'Słownik pojęć — LaravelQuest';
+            setCrumbs([{ label: tr('Pulpit', 'Dashboard'), href: '#/' }, { label: tr('Słownik pojęć', 'Glossary') }]);
+            document.title = tr('Słownik pojęć — LaravelQuest', 'Glossary — LaravelQuest');
             bindGlossary();
         } else {
             main.innerHTML = notFoundView();
-            setCrumbs([{ label: 'Nie znaleziono' }]);
-            document.title = 'Nie znaleziono — LaravelQuest';
+            setCrumbs([{ label: tr('Nie znaleziono', 'Not found') }]);
+            document.title = tr('Nie znaleziono — LaravelQuest', 'Not found — LaravelQuest');
         }
 
         updateActiveNav();
@@ -1276,10 +1288,10 @@
     function notFoundView() {
         return '<div class="view">' +
             '<div class="empty-state empty-large">' + icon('compass') +
-                '<h1>Nie ma takiej strony</h1>' +
-                '<p>Wróć na pulpit albo skorzystaj z wyszukiwarki. Adres mógł się zmienić lub prowadzić do lekcji, której nie ma.</p>' +
-                '<div class="empty-actions"><a class="btn btn-primary" href="#/">' + icon('home') + 'Wróć na pulpit</a>' +
-                '<button class="btn btn-ghost" type="button" data-search>' + icon('search') + 'Szukaj</button></div>' +
+                '<h1>' + esc(tr('Nie ma takiej strony', 'Page not found')) + '</h1>' +
+                '<p>' + esc(tr('Wróć na pulpit albo skorzystaj z wyszukiwarki. Adres mógł się zmienić lub prowadzić do lekcji, której nie ma.', 'Go back to the dashboard or use search. The address may have changed or point to a lesson that does not exist.')) + '</p>' +
+                '<div class="empty-actions"><a class="btn btn-primary" href="#/">' + icon('home') + esc(tr('Wróć na pulpit', 'Back to dashboard')) + '</a>' +
+                '<button class="btn btn-ghost" type="button" data-search>' + icon('search') + esc(tr('Szukaj', 'Search')) + '</button></div>' +
             '</div></div>';
     }
 
@@ -1343,10 +1355,10 @@
                 return;
             }
             if (event.target.closest('[data-reset]')) {
-                if (window.confirm('Usunąć cały postęp i checklisty? Tej operacji nie można cofnąć.')) {
+                if (window.confirm(tr('Usunąć cały postęp i checklisty? Tej operacji nie można cofnąć.', 'Clear all progress and checklists? This cannot be undone.'))) {
                     Store.reset();
                     route();
-                    toast('Postęp został wyczyszczony');
+                    toast(tr('Postęp został wyczyszczony', 'Progress cleared'));
                 }
                 return;
             }
@@ -1355,7 +1367,7 @@
                 var lessonId = complete.getAttribute('data-complete');
                 var isDone = Store.toggleComplete(lessonId);
                 updateCompleteUi(lessonId, isDone);
-                toast(isDone ? 'Lekcja ukończona. Dobra robota.' : 'Cofnięto oznaczenie lekcji');
+                toast(isDone ? tr('Lekcja ukończona. Dobra robota.', 'Lesson completed. Well done.') : tr('Cofnięto oznaczenie lekcji', 'Lesson completion undone'));
                 return;
             }
             var copyCode = event.target.closest('[data-copy-code]');
@@ -1439,17 +1451,17 @@
             button.classList.toggle('btn-soft', isDone);
             button.classList.toggle('is-done', isDone);
             button.classList.toggle('btn-ghost', !isDone);
-            button.innerHTML = icon('check') + '<span>' + (isDone ? 'Ukończona' : 'Oznacz jako ukończoną') + '</span>';
+            button.innerHTML = icon('check') + '<span>' + esc(isDone ? tr('Ukończona', 'Completed') : tr('Oznacz jako ukończoną', 'Mark as completed')) + '</span>';
         }
         var badge = document.querySelector('[data-done-badge]');
         if (badge) badge.hidden = !isDone;
         var title = document.querySelector('.lesson-finish h2');
-        if (title) title.textContent = isDone ? 'Lekcja ukończona' : 'Masz to za sobą?';
+        if (title) title.textContent = isDone ? tr('Lekcja ukończona', 'Lesson completed') : tr('Masz to za sobą?', 'Got it covered?');
         var copy = document.querySelector('.lesson-finish p');
         if (copy) {
             copy.textContent = isDone
-                ? 'Możesz wrócić do niej w każdej chwili. Postęp jest zapisany lokalnie.'
-                : 'Oznacz lekcję jako ukończoną, aby śledzić postęp ścieżki.';
+                ? tr('Możesz wrócić do niej w każdej chwili. Postęp jest zapisany lokalnie.', 'You can come back to it at any time. Progress is saved locally.')
+                : tr('Oznacz lekcję jako ukończoną, aby śledzić postęp ścieżki.', 'Mark the lesson as completed to track your path progress.');
         }
         updateSidebar();
     }
@@ -1458,11 +1470,24 @@
     function boot() {
         Store.init();
         app.innerHTML = shellHtml();
+        if (I18n.syncButtons) I18n.syncButtons();
         bindSearchModal();
         bindGlobalEvents();
         updateSidebar();
         route();
     }
+
+    document.addEventListener('lq:langchange', function () {
+        searchIndex = null;
+        var overlay = document.getElementById('search-overlay');
+        if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay);
+        app.innerHTML = shellHtml();
+        if (I18n.syncButtons) I18n.syncButtons();
+        bindSearchModal();
+        updateSidebar();
+        route();
+        updateThemeButtons();
+    });
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', boot);

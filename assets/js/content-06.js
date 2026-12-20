@@ -264,7 +264,7 @@ class DatabaseSeeder extends Seeder
                         ['<code>count(n)</code>', 'Kolekcja n modeli', 'Działa z <code>make</code> i <code>create</code>.'],
                         ['<code>state([...])</code>', 'Nadpisuje atrybuty', 'Definicja wariantu.'],
                         ['<code>for($model)</code>', 'Ustawia belongsTo', 'Czytelniejsze niż ręczny klucz.'],
-                        ['<code>has(Comment::factory()->count(3))', 'Tworzy relację hasMany', 'Kolejność zapisu jest automatyczna.'],
+                        ['<code>has(Comment::factory()->count(3))</code>', 'Tworzy relację hasMany', 'Kolejność zapisu jest automatyczna.'],
                         ['<code>sequence()</code>', 'Różne wartości w serii', 'Np. rosnące numery.'],
                         ['<code>afterMaking()</code>', 'Hook po utworzeniu obiektu', 'Zaawansowane scenariusze.']
                     ],

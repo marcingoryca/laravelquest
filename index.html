@@ -10,8 +10,14 @@
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="assets/css/app.css">
     <script>
-        // Motyw ustawiany przed pierwszym renderem, żeby uniknąć mignięcia.
+        // Język i motyw ustawiane przed pierwszym renderem, żeby uniknąć mignięcia.
         (function () {
+            try {
+                var q = new URLSearchParams(location.search).get('lang');
+                var savedLang = localStorage.getItem('laravelquest-lang');
+                var lang = q === 'en' || q === 'pl' ? q : (savedLang === 'en' ? 'en' : 'pl');
+                document.documentElement.setAttribute('lang', lang);
+            } catch (error) { /* domyślnie polski */ }
             try {
                 var saved = JSON.parse(localStorage.getItem('laravelquest:v1') || '{}');
                 var theme = saved.theme === 'dark' ? 'dark' : 'light';
@@ -23,13 +29,13 @@
     </script>
 </head>
 <body>
-    <a class="skip-link" href="#main">Przejdź do treści</a>
+    <a class="skip-link" href="#main" data-i18n="skip">Przejdź do treści</a>
     <div id="app" class="app"></div>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <noscript>
         <div style="max-width:640px;margin:80px auto;padding:24px;border:1px solid #e9dcc6;border-radius:16px;background:#fffdf8;font-family:system-ui,sans-serif;color:#2a2118">
-            <strong>LaravelQuest potrzebuje JavaScriptu.</strong>
-            <p style="margin:8px 0 0;color:#5f4e3c">Platforma jest statyczna, ale routing, wyszukiwarka i zapis postępu działają w przeglądarce. Włącz JavaScript i odśwież stronę.</p>
+            <strong>LaravelQuest potrzebuje JavaScriptu. / LaravelQuest requires JavaScript.</strong>
+            <p style="margin:8px 0 0;color:#5f4e3c">Platforma jest statyczna, ale routing, wyszukiwarka i zapis postępu działają w przeglądarce. Włącz JavaScript i odśwież stronę. / The platform is static, but routing, search and progress saving run in the browser. Enable JavaScript and reload the page.</p>
         </div>
     </noscript>
 
@@ -49,6 +55,22 @@
     <script src="assets/js/content-12.js"></script>
     <script src="assets/js/cheatsheet.js"></script>
     <script src="assets/js/glossary.js"></script>
+    <script src="assets/js/en/data.en.js"></script>
+    <script src="assets/js/en/content-01.en.js"></script>
+    <script src="assets/js/en/content-02.en.js"></script>
+    <script src="assets/js/en/content-03.en.js"></script>
+    <script src="assets/js/en/content-04.en.js"></script>
+    <script src="assets/js/en/content-05.en.js"></script>
+    <script src="assets/js/en/content-06.en.js"></script>
+    <script src="assets/js/en/content-07.en.js"></script>
+    <script src="assets/js/en/content-08.en.js"></script>
+    <script src="assets/js/en/content-09.en.js"></script>
+    <script src="assets/js/en/content-10.en.js"></script>
+    <script src="assets/js/en/content-11.en.js"></script>
+    <script src="assets/js/en/content-12.en.js"></script>
+    <script src="assets/js/en/cheatsheet.en.js"></script>
+    <script src="assets/js/en/glossary.en.js"></script>
+    <script src="assets/js/i18n.js"></script>
     <script src="assets/js/store.js"></script>
     <script src="assets/js/app.js"></script>
 </body>

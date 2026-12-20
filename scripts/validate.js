@@ -318,6 +318,294 @@ function scanText(value, where) {
 scanText(lessons, 'Treść');
 scanText(glossary, 'Słownik');
 
+/* ---------- Wersja angielska (EN) ---------- */
+const enDir = path.join(jsDir, 'en');
+const enFiles = ['data.en.js']
+    .concat(Array.from({ length: 12 }, (_, i) => `content-${String(i + 1).padStart(2, '0')}.en.js`))
+    .concat(['cheatsheet.en.js', 'glossary.en.js']);
+let enLoaded = true;
+for (const file of enFiles) {
+    const full = path.join(enDir, file);
+    if (!fs.existsSync(full)) {
+        err(`Brak pliku EN: en/${file}`);
+        enLoaded = false;
+        continue;
+    }
+    try {
+        vm.runInContext(fs.readFileSync(full, 'utf8'), context, { filename: `en/${file}` });
+    } catch (error) {
+        err(`Błąd wykonania en/${file}: ${error.message}`);
+        enLoaded = false;
+    }
+}
+const EN = context.LQ_EN;
+const DIACRITICS = /[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/;
+let enStats = null;
+
+function enField(value, where, min = 1) {
+    const trimmed = typeof value === 'string' ? value.trim() : '';
+    if (trimmed === '—' || trimmed === '–' || trimmed === '-') return;
+    if (typeof value !== 'string' || trimmed.length < min) err(`${where}: brak lub zbyt krótki tekst EN.`);
+    else if (DIACRITICS.test(value)) err(`${where}: polskie znaki w treści EN.`);
+}
+
+function tagSeq(html) {
+    const seq = [];
+    const re = /<\/?([a-zA-Z][\w-]*)\b[^>]*>/g;
+    let match;
+    while ((match = re.exec(html)) !== null) seq.push((match[0][1] === '/' ? '/' : '') + match[1].toLowerCase());
+    return seq;
+}
+
+function balancedTags(html) {
+    const voidTags = new Set(['br', 'img', 'input', 'hr', 'meta', 'link']);
+    const stack = [];
+    const re = /<\/?([a-zA-Z][\w-]*)\b[^>]*>/g;
+    let match;
+    while ((match = re.exec(html)) !== null) {
+        const closing = match[0][1] === '/';
+        const name = match[1].toLowerCase();
+        if (voidTags.has(name)) continue;
+        if (!closing) stack.push(name);
+        else {
+            if (!stack.length || stack[stack.length - 1] !== name) return false;
+            stack.pop();
+        }
+    }
+    return stack.length === 0;
+}
+
+function compareHtml(plHtml, enHtml, where) {
+    if (typeof plHtml !== 'string' || typeof enHtml !== 'string') return;
+    if (!/[<>]/.test(plHtml)) return;
+    const a = tagSeq(plHtml).join(',');
+    const b = tagSeq(enHtml).join(',');
+    if (a !== b) err(`${where}: struktura tagów HTML różni się od PL (${a} → ${b}).`);
+    if (!balancedTags(enHtml)) err(`${where}: niezbalansowane tagi HTML.`);
+}
+
+function enHtml(plValue, enValue, where, min = 1) {
+    enField(enValue, where, min);
+    compareHtml(plValue, enValue, where);
+}
+
+function codeSkeleton(code) {
+    let out = String(code || '');
+    out = out.replace(/\{\{--[\s\S]*?--\}\}/g, '');
+    out = out.replace(/\{\{[\s\S]*?\}\}/g, 'ZXQEXPR');
+    out = out.replace(/\{!![\s\S]*?!!\}/g, 'ZXQEXPR');
+    out = out.replace(/(['"])(?:\\.|(?!\1)[^\\])*\1/g, '$1$1');
+    out = out.replace(/\/\/[^\n]*/g, '');
+    out = out.replace(/\/\*[\s\S]*?\*\//g, '');
+    out = out.replace(/^\s*#[^\n]*/gm, '');
+    if (/<\/?[a-z][\w-]*\b/i.test(out)) out = out.replace(/>([^<>]*)</g, '><');
+    return out.replace(/\s+/g, ' ').trim();
+}
+
+function validateEnBlocks(enBlocks, plBlocks, lessonId) {
+    if (!Array.isArray(enBlocks) || enBlocks.length !== plBlocks.length) {
+        err(`${lessonId}: liczba bloków EN się różni.`);
+        return;
+    }
+    plBlocks.forEach((pb, i) => {
+        const eb = enBlocks[i];
+        const where = `${lessonId} / EN blok ${i + 1} (${pb.kind})`;
+        if (!eb || typeof eb !== 'object' || eb.kind !== pb.kind) {
+            err(`${where}: inny lub brakujący rodzaj bloku.`);
+            return;
+        }
+        if (pb.title != null) enField(eb.title, `${where}: tytuł`, 2);
+
+        if (pb.kind === 'prose') {
+            enHtml(pb.html, eb.html, `${where}: treść`, 40);
+        } else if (pb.kind === 'cards') {
+            if (!Array.isArray(eb.items) || eb.items.length !== (pb.items || []).length) {
+                err(`${where}: inna liczba kart.`);
+                return;
+            }
+            eb.items.forEach((item, k) => {
+                const plItem = pb.items[k];
+                enField(item.title, `${where}: karta ${k + 1} tytuł`, 2);
+                enHtml(plItem.html, item.html, `${where}: karta ${k + 1} treść`, 10);
+            });
+        } else if (pb.kind === 'code') {
+            enField(eb.title, `${where}: tytuł`, 2);
+            enField(eb.file, `${where}: plik`, 3);
+            if (eb.lang !== pb.lang) err(`${where}: inny język kodu.`);
+            enField(eb.code, `${where}: kod`, 10);
+            if (typeof eb.code === 'string' && DIACRITICS.test(eb.code)) err(`${where}: polskie znaki w kodzie EN.`);
+            if (codeSkeleton(pb.code) !== codeSkeleton(eb.code)) err(`${where}: szkielet kodu EN różni się od PL.`);
+            if (!Array.isArray(eb.notes) || eb.notes.length !== (pb.notes || []).length) {
+                err(`${where}: inna liczba adnotacji do kodu.`);
+                return;
+            }
+            eb.notes.forEach((note, k) => {
+                const plNote = pb.notes[k];
+                enField(note.label, `${where}: adnotacja ${k + 1} label`, 2);
+                if (note.label === plNote.label && !/[<>$(){}'"=\[\]]|->|::/.test(plNote.label) && DIACRITICS.test(plNote.label)) {
+                    err(`${where}: nietłumaczona etykieta adnotacji ${k + 1}.`);
+                }
+                enHtml(plNote.text, note.text, `${where}: adnotacja ${k + 1} opis`, 10);
+            });
+            if (pb.note != null) enHtml(pb.note, eb.note, `${where}: notatka`, 15);
+        } else if (pb.kind === 'terminal') {
+            enField(eb.title, `${where}: tytuł`, 2);
+            if (JSON.stringify(eb.entries) !== JSON.stringify(pb.entries)) err(`${where}: wpisy terminala EN różnią się od PL.`);
+            if (pb.note != null) enHtml(pb.note, eb.note, `${where}: notatka`, 10);
+        } else if (pb.kind === 'table') {
+            if (!Array.isArray(eb.head) || eb.head.length !== (pb.head || []).length) err(`${where}: inna liczba kolumn.`);
+            else eb.head.forEach((cell, k) => enHtml(pb.head[k], cell, `${where}: nagłówek ${k + 1}`, 2));
+            if (!Array.isArray(eb.rows) || eb.rows.length !== (pb.rows || []).length) err(`${where}: inna liczba wierszy.`);
+            else eb.rows.forEach((row, r) => {
+                if (!Array.isArray(row) || row.length !== (pb.rows[r] || []).length) { err(`${where}: wiersz ${r + 1} ma inną liczbę komórek.`); return; }
+                row.forEach((cell, k) => enHtml(pb.rows[r][k], cell, `${where}: komórka ${r + 1}.${k + 1}`, 2));
+            });
+            if (pb.note != null) enHtml(pb.note, eb.note, `${where}: notatka`, 10);
+        } else if (pb.kind === 'callout') {
+            if (eb.tone !== pb.tone) err(`${where}: inny ton callouta.`);
+            enHtml(pb.html, eb.html, `${where}: treść`, 20);
+        } else if (pb.kind === 'compare') {
+            ['left', 'right'].forEach((side) => {
+                const ps = pb[side] || {};
+                const es = eb[side] || {};
+                enField(es.title, `${where}: ${side} tytuł`, 2);
+                enHtml(ps.html, es.html, `${where}: ${side} treść`, 20);
+                if (es.tone !== ps.tone) err(`${where}: inny ton strony ${side}.`);
+            });
+            if (pb.note != null) enHtml(pb.note, eb.note, `${where}: notatka`, 10);
+        } else if (pb.kind === 'recap' || pb.kind === 'checklist' || pb.kind === 'steps') {
+            if (!Array.isArray(eb.items) || eb.items.length !== (pb.items || []).length) {
+                err(`${where}: inna liczba pozycji.`);
+                return;
+            }
+            eb.items.forEach((item, k) => enHtml(pb.items[k], item, `${where}: pozycja ${k + 1}`, 10));
+            if (pb.note != null) enHtml(pb.note, eb.note, `${where}: notatka`, 10);
+        }
+    });
+}
+
+if (enLoaded && EN) {
+    const enModules = EN.modules || [];
+    const enStages = EN.stages || [];
+    const enLessons = EN.lessons || [];
+    const enGuidelines = EN.guidelines || [];
+    if (enModules.length !== modules.length) err(`EN: liczba modułów ${enModules.length} ≠ ${modules.length}.`);
+    if (enStages.length !== stages.length) err(`EN: liczba etapów ${enStages.length} ≠ ${stages.length}.`);
+    if (enLessons.length !== lessons.length) err(`EN: liczba lekcji ${enLessons.length} ≠ ${lessons.length}.`);
+    if (enGuidelines.length !== (LQ.guidelines || []).length) err('EN: inna liczba zasad.');
+
+    modules.forEach((plModule, i) => {
+        const em = enModules[i];
+        const where = `EN / moduł ${plModule.id}`;
+        if (!em || em.id !== plModule.id) { err(`${where}: ID lub kolejność modułu się różni.`); return; }
+        enField(em.title, `${where}: tytuł`, 3);
+        enField(em.tagline, `${where}: tagline`, 5);
+        enField(em.description, `${where}: opis`, 30);
+        enField(em.outcome, `${where}: efekt`, 15);
+        if (!Array.isArray(em.tags) || em.tags.length !== (plModule.tags || []).length) err(`${where}: inna liczba tagów.`);
+        else em.tags.forEach((tag, k) => enField(tag, `${where}: tag ${k + 1}`, 2));
+        if (em.level !== plModule.level || em.color !== plModule.color || em.icon !== plModule.icon || em.num !== plModule.num) err(`${where}: zmienione pola techniczne.`);
+    });
+
+    stages.forEach((plStage, i) => {
+        const es = enStages[i];
+        const where = `EN / etap ${plStage.id}`;
+        if (!es || es.id !== plStage.id) { err(`${where}: ID lub kolejność etapu się różni.`); return; }
+        enField(es.title, `${where}: tytuł`, 3);
+        enField(es.subtitle, `${where}: podtytuł`, 3);
+        enField(es.description, `${where}: opis`, 20);
+        if (JSON.stringify(es.modules) !== JSON.stringify(plStage.modules)) err(`${where}: zmieniona lista modułów.`);
+    });
+
+    (LQ.guidelines || []).forEach((pg, i) => {
+        const eg = enGuidelines[i];
+        if (!eg || eg.icon !== pg.icon) { err(`EN / zasada ${i + 1}: ikona się różni.`); return; }
+        enField(eg.title, `EN / zasada ${i + 1}: tytuł`, 3);
+        enField(eg.text, `EN / zasada ${i + 1}: tekst`, 20);
+    });
+
+    Object.keys(LQ.levels || {}).forEach((key) => {
+        const plLevel = LQ.levels[key];
+        const enLevel = (EN.levels || {})[key];
+        if (!enLevel) { err(`EN / poziom ${key}: brak.`); return; }
+        enField(enLevel.label, `EN / poziom ${key}: etykieta`, 2);
+        enField(enLevel.description, `EN / poziom ${key}: opis`, 5);
+        if (enLevel.tone !== plLevel.tone) err(`EN / poziom ${key}: ton się różni.`);
+    });
+
+    let enBlocksTotal = 0;
+    let enCodeTotal = 0;
+    lessons.forEach((plLesson, i) => {
+        const el = enLessons[i];
+        const where = `EN / lekcja ${plLesson.id}`;
+        if (!el || el.id !== plLesson.id) { err(`${where}: ID lub kolejność lekcji się różni.`); return; }
+        if (el.module !== plLesson.module || el.level !== plLesson.level || el.minutes !== plLesson.minutes) err(`${where}: zmienione pola techniczne.`);
+        enField(el.title, `${where}: tytuł`, 5);
+        enField(el.summary, `${where}: summary`, 15);
+        enHtml(plLesson.lead, el.lead, `${where}: lead`, 30);
+        if (!Array.isArray(el.objectives) || el.objectives.length !== (plLesson.objectives || []).length) err(`${where}: inna liczba celów.`);
+        else el.objectives.forEach((objective, k) => enHtml(plLesson.objectives[k], objective, `${where}: cel ${k + 1}`, 10));
+        validateEnBlocks(el.blocks, plLesson.blocks, where);
+        enBlocksTotal += (el.blocks || []).length;
+        enCodeTotal += (el.blocks || []).filter((block) => block.kind === 'code').length;
+    });
+
+    const plCheat = LQ.cheatsheet || [];
+    const enCheat = EN.cheatsheet || [];
+    if (enCheat.length !== plCheat.length) err(`EN / ściągawka: liczba kategorii ${enCheat.length} ≠ ${plCheat.length}.`);
+    plCheat.forEach((pg, i) => {
+        const eg = enCheat[i];
+        const where = `EN / ściągawka ${pg.id}`;
+        if (!eg || eg.id !== pg.id) { err(`${where}: ID lub kolejność kategorii się różni.`); return; }
+        enField(eg.title, `${where}: tytuł`, 3);
+        enField(eg.description, `${where}: opis`, 10);
+        if (eg.icon !== pg.icon) err(`${where}: zmieniona ikona.`);
+        if (!Array.isArray(eg.items) || eg.items.length !== (pg.items || []).length) { err(`${where}: inna liczba wpisów.`); return; }
+        eg.items.forEach((item, k) => {
+            const plItem = pg.items[k];
+            if (item.cmd !== plItem.cmd) err(`${where} / wpis ${k + 1}: zmieniona komenda.`);
+            enHtml(plItem.desc, item.desc, `${where} / wpis ${k + 1}: opis`, 8);
+            enField(item.tags, `${where} / wpis ${k + 1}: tagi`, 2);
+        });
+    });
+
+    const enCats = EN.glossaryCategories || [];
+    if (enCats.length !== (LQ.glossaryCategories || []).length) err('EN / słownik: inna liczba kategorii.');
+    else (LQ.glossaryCategories || []).forEach((pc, i) => {
+        const ec = enCats[i];
+        if (!ec || ec.id !== pc.id) { err(`EN / słownik: kategorii ${pc.id} brak lub zła kolejność.`); return; }
+        enField(ec.label, `EN / słownik / kategoria ${pc.id}`, 2);
+    });
+
+    const enGloss = EN.glossary || [];
+    if (enGloss.length !== glossary.length) err(`EN / słownik: liczba pojęć ${enGloss.length} ≠ ${glossary.length}.`);
+    const enTerms = new Set();
+    glossary.forEach((pg, i) => {
+        const eg = enGloss[i];
+        const where = `EN / słownik / pojęcie ${i + 1}`;
+        if (!eg) { err(`${where}: brak.`); return; }
+        if (eg.key !== pg.term) err(`${where}: klucz EN nie odpowiada terminowi PL „${pg.term}”.`);
+        enField(eg.term, `${where}: termin`, 2);
+        if (enTerms.has(eg.term)) err(`${where}: duplikat terminu EN „${eg.term}”.`);
+        enTerms.add(eg.term);
+        if (eg.category !== pg.category) err(`${where}: inna kategoria.`);
+        if (JSON.stringify(eg.see || []) !== JSON.stringify(pg.see || [])) err(`${where}: inne powiązane lekcje.`);
+        enField(eg.short, `${where}: krótka definicja`, 10);
+        enHtml(pg.body, eg.body, `${where}: opis`, 40);
+    });
+
+    enStats = {
+        lessons: enLessons.length,
+        blocks: enBlocksTotal,
+        code: enCodeTotal,
+        cheatGroups: enCheat.length,
+        cheatItems: enCheat.reduce((sum, group) => sum + (group.items || []).length, 0),
+        glossary: enGloss.length
+    };
+} else if (!EN) {
+    err('Brak window.LQ_EN — nie wczytano danych angielskich.');
+}
+
 /* ---------- Podsumowanie ---------- */
 const totalMinutes = lessons.reduce((sum, lesson) => sum + lesson.minutes, 0);
 const totalBlocks = lessons.reduce((sum, lesson) => sum + lesson.blocks.length, 0);
@@ -337,6 +625,11 @@ console.log(`Czas:          ${totalMinutes} min (${(totalMinutes / 60).toFixed(1
 console.log(`Ściągawka:     ${cheatGroups.length} kategorii, ${cheatCount} wpisów`);
 console.log(`Słownik:       ${glossary.length} pojęć`);
 console.log(`Rodzaje bloków: ${Object.keys(allBlockKinds).sort().map((kind) => `${kind} (${allBlockKinds[kind]})`).join(', ')}`);
+if (enStats) {
+    console.log(`EN / lekcje:   ${enStats.lessons}, bloki: ${enStats.blocks}, przykłady: ${enStats.code}`);
+    console.log(`EN / ściągawka: ${enStats.cheatGroups} kategorii, ${enStats.cheatItems} wpisów`);
+    console.log(`EN / słownik:  ${enStats.glossary} pojęć`);
+}
 console.log('');
 
 if (warnings.length) {
